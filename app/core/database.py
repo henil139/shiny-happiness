@@ -1,5 +1,5 @@
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, declarative_base
 from app.core.config import DATABASE_URL
 
 
@@ -14,6 +14,8 @@ SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False
 )
+
+Base = declarative_base()
 
 def get_db():
     db = SessionLocal()
