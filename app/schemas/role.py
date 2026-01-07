@@ -1,14 +1,21 @@
 from pydantic import BaseModel
+from typing import Optional
 from datetime import datetime
 
+
 class RoleCreate(BaseModel):
-    name: str
+    role_name: str
+
+
+class RoleUpdate(BaseModel):
+    role_name: Optional[str] = None
+
 
 class RoleResponse(BaseModel):
     id: int
-    name: str
+    role_name: str
     created_at: datetime
-    created_by: int | None
+    updated_at: datetime
 
     class Config:
         from_attributes = True

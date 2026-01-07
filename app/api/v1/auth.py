@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-
 from app.schemas.auth import LoginRequest, Token
 from app.core.security import create_access_token, verify_password
 from app.core.database import get_db
