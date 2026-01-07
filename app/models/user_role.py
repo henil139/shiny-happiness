@@ -1,13 +1,13 @@
-from sqlalchemy import Integer, Column, String, DateTime, ForeignKey
+from sqlalchemy import Table, Column, Integer, ForeignKey, DateTime, func
 from app.core.database import Base
 
-
-
-class UserRole(Base):
-    __tablename__ = 'user_roles'
-    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
-    role_id = Column(Integer, ForeignKey("roles.id"),primary_key=True)
-    assigned_at = Column(DateTime)
-    assigned_by = Column(Integer, ForeignKey("users.id"))
-    updated_at = Column(DateTime)
-    updated_by = Column(Integer, ForeignKey("users.id"))
+user_roles = Table(
+    "user_roles",
+    Base.metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("role_id", Integer, ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True),
+    Column("assigned_at", DateTime, server_default=func.now()),
+    Column("assigned_by", Integer, ForeignKey("users.id", ondelete="SET NULL")),
+    Column("updated_at", DateTime, server_default=func.now(), onupdate=func.now()),
+    Column("updated_by", Integer, ForeignKey("users.id", ondelete="SET NULL")),
+)
