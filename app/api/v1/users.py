@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, require_admin
 from app.schemas.user import UserCreate, UserResponse , UserUpdate
 from app.crud import user as user_crud
 
@@ -48,7 +48,7 @@ def update_user(
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.delete("/{user_id}", status_code=204)
-def delete_user(user_id: int, db: Session = Depends(get_db)):
+def delete_user(user_id: int, db: Session = Depends(get_db), admin_user = Depends(require_admin)):
     user = user_crud.get_user(db, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")

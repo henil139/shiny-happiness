@@ -9,5 +9,3 @@ class Project(AuditedBase):
     id = Column(Integer, primary_key=True)
     title = Column(String(50), nullable=False)
     description = Column(String(500), nullable=False)
-    start_date = Column(DateTime, nullable=False)
-    end_date = Column(DateTime, nullable=False)

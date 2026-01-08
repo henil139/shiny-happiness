@@ -3,7 +3,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, require_admin
 from app.schemas.role import RoleCreate, RoleUpdate, RoleResponse
 from app.crud import role as role_crud
 
@@ -13,6 +13,7 @@ router = APIRouter(prefix="/roles", tags=["Roles"])
 def create_role(
     data: RoleCreate,
     db: Session = Depends(get_db),
+    admin_user = Depends(require_admin)
 ):
     return role_crud.create_role(db, data)
 

@@ -13,6 +13,7 @@ class TaskCreate(BaseModel):
     priority: Optional[TaskPriority]
     due_date: Optional[datetime]
     assigned_to: Optional[int]
+    project_id: int
 
 class TaskUpdate(BaseModel):
     title: Optional[str]
@@ -30,5 +31,6 @@ class TaskResponse(AuditedBaseModel):
     priority: Optional[TaskPriority]
     due_date: Optional[datetime]
     assigned_to: Optional[int]
+    project_id: int
     class Config:
         from_attributes = True

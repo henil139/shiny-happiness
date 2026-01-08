@@ -1,26 +1,20 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.audited_base_model import AuditedBaseModel
 
 
 class CreateProject(BaseModel):
-    title: str
-    description: str
-    start_date: Optional[datetime]
-    end_date: Optional[datetime]
+    title: str = Field(min_length=5)
+    description: str = Field(min_length=20)
 
 class UpdateProject(BaseModel):
-    title: Optional[str]
-    description: Optional[str]
-    start_date: Optional[datetime]
-    end_date: Optional[datetime]
+    title: Optional[str] = Field(min_length=5)
+    description: Optional[str] = Field(min_length=20)
 
 class ResponseProject(AuditedBaseModel):
     id: int
     title: str
     description: str
-    start_date: Optional[datetime]
-    end_date: Optional[datetime]

@@ -7,7 +7,7 @@ from app.models.enums import TaskStatus, TaskPriority
 class Task(AuditedBase):
     __tablename__ = "tasks"
     id = Column(Integer, primary_key=True)
-    name = Column(String(50), nullable=False)
+    title = Column(String(50), nullable=False)
     description = Column(String(500), nullable=False)
     status = Column(
         Enum(

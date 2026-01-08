@@ -15,12 +15,7 @@ def create_user(db: Session, data: UserCreate) -> User:
             status_code=status.HTTP_409_CONFLICT,
             detail="Email already exists"
         )
-    user = User(
-        username=data.username,
-        email=str(data.email),
-        password=hash_password(data.password),
-        is_deleted=False
-    )
+    user = User(**data.model_dump(exclude_unset=True))
     db.add(user)
     db.refresh(user)
     return user

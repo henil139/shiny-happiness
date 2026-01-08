@@ -4,7 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.core.security import verify_token
 from app.core.database import get_db
+from app.models.role import Role
 from app.models.user import User
+from app.models.user_role import user_roles
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
@@ -38,3 +40,27 @@ def get_current_user(
         )
 
     return user
+
+
+def require_admin(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    admin_role = (
+        db.query(Role)
+        .join(user_roles, Role.id == user_roles.c.role_id)
+        .filter(
+            user_roles.c.user_id == current_user.id,
+            Role.name == "admin",
+            Role.is_deleted == False
+        )
+        .first()
+    )
+
+    if not admin_role:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+
+    return current_user

@@ -76,6 +76,9 @@ def update_role(db: Session, role: Role, data: RoleUpdate) -> Role:
 
         role.name = new_name
 
+    for field, value in update_data.items():
+        setattr(role, field, value)
+
     db.commit()
     db.refresh(role)
     return role
