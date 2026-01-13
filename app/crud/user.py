@@ -15,10 +15,19 @@ def create_user(db: Session, data: UserCreate) -> User:
             status_code=status.HTTP_409_CONFLICT,
             detail="Email already exists"
         )
-    user = User(**data.model_dump(exclude_unset=True))
+
+    user = User(
+        username=data.username,
+        email=data.email.lower(),
+        password=hash_password(data.password),
+    )
+
     db.add(user)
+    db.commit()
     db.refresh(user)
+
     return user
+
 
 def get_users(db: Session) -> list[type[User]]:
     return db.query(User).filter(User.is_deleted == False).all()

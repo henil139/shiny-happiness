@@ -22,10 +22,10 @@ def get_project(db: Session, project_id: int) -> Project | None:
     return db.query(Project).filter(Project.id == project_id, Project.is_deleted == False).first()
 
 def get_project_by_title(db: Session, title: str) -> Project | None:
-    return db.query(Project).filter(Project.title == title).first()
+    return db.query(Project).filter(Project.title == title,Project.is_deleted == False).first()
 
 def get_projects(db: Session) -> list[type[Project]]:
-    return db.query(Project).all()
+    return db.query(Project).filter(Project.is_deleted == False).all()
 
 
 def update_project(db: Session, project: Project, data: UpdateProject) -> Project:

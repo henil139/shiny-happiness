@@ -1,71 +1,66 @@
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import select, insert, delete
-from starlette import status
+from fastapi import HTTPException
 
 from app.models.user import User
 from app.models.role import Role
 from app.models.user_role import user_roles
 
+
 def assign_role_to_user(
     db: Session,
     user_id: int,
-    role_id: int,
-    assigned_by: int | None = None,
+    role_name: str,
+    assigned_by: int
 ):
-
-    if not db.query(User).filter(User.id == user_id, User.is_deleted == False).first():
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-
-    if not db.query(Role).filter(Role.id == role_id, Role.is_deleted == False).first():
+    role = db.query(Role).filter(Role.name == role_name).first()
+    if not role:
         raise HTTPException(status_code=404, detail="Role not found")
 
-
-    exists = db.execute(
-        select(user_roles)
-        .where(
+    exists = (
+        db.query(user_roles)
+        .filter(
             user_roles.c.user_id == user_id,
-            user_roles.c.role_id == role_id,
+            user_roles.c.role_id == role.id
         )
-    ).first()
-
+        .first()
+    )
     if exists:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Role already assigned to user"
-        )
-
+        raise HTTPException(status_code=400, detail="User already has this role")
 
     db.execute(
-        insert(user_roles).values(
+        user_roles.insert().values(
             user_id=user_id,
-            role_id=role_id,
-            assigned_by=assigned_by,
-            updated_by=assigned_by,
+            role_id=role.id,
+            assigned_by=assigned_by
         )
     )
-
     db.commit()
+
+    return {"message": f"Role '{role_name}' assigned to user"}
+
 
 def remove_role_from_user(
     db: Session,
     user_id: int,
-    role_id: int,
+    role_name: str
 ):
+    role = db.query(Role).filter(Role.name == role_name).first()
+    if not role:
+        raise HTTPException(status_code=404, detail="Role not found")
+
     result = db.execute(
-        delete(user_roles)
-        .where(
+        user_roles.delete().where(
             user_roles.c.user_id == user_id,
-            user_roles.c.role_id == role_id,
+            user_roles.c.role_id == role.id
         )
     )
 
     if result.rowcount == 0:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Role not assigned to user"
-        )
+        raise HTTPException(status_code=404, detail="User does not have this role")
 
     db.commit()
-
+    return {"message": f"Role '{role_name}' removed from user"}

@@ -6,6 +6,9 @@ from app.core.database import get_db
 from app.core.dependencies import require_admin
 from app.schemas.project import CreateProject, ResponseProject, UpdateProject
 from app.crud import project as project_crud
+from app.schemas.project_member import ProjectMemberResponse, AddProjectMember
+from app.crud import project_member as project_member_crud
+from app.schemas.user import UserResponse
 
 router = APIRouter(
     prefix="/projects", tags=["projects"]
@@ -19,7 +22,7 @@ def create_project(data: CreateProject, db: Session = Depends(get_db), admin_use
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.get("{project_id}",response_model=ResponseProject)
+@router.get("/{project_id}",response_model=ResponseProject)
 def get_project(project_id: int, db: Session = Depends(get_db)):
     try:
         return project_crud.get_project(db, project_id)
@@ -34,7 +37,7 @@ def get_projects(db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.put("{project_id}",response_model=ResponseProject)
+@router.put("/{project_id}",response_model=ResponseProject)
 def update_project(project_id:int,  data: UpdateProject, db: Session = Depends(get_db), admin_user = Depends(require_admin)):
     project = project_crud.get_project(db, project_id)
     if not project:
@@ -45,7 +48,7 @@ def update_project(project_id:int,  data: UpdateProject, db: Session = Depends(g
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-@router.delete("{project_id}",response_model=ResponseProject)
+@router.delete("/{project_id}")
 def delete_project(project_id: int, db: Session = Depends(get_db), admin_user = Depends(require_admin)):
     project = project_crud.get_project(db, project_id)
     if not project:
@@ -54,6 +57,39 @@ def delete_project(project_id: int, db: Session = Depends(get_db), admin_user = 
         return project_crud.delete_project(db, project)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/{project_id}/members")
+def add_project_member(
+    project_id: int,
+    data: AddProjectMember,
+    db: Session = Depends(get_db),
+    admin_user = Depends(require_admin)
+):
+    return project_member_crud.add_user_to_project(
+        db, project_id, data.user_id
+    )
+
+
+@router.get(
+    "/{project_id}/members",
+    response_model=list[UserResponse]
+)
+def list_project_members(
+    project_id: int,
+    db: Session = Depends(get_db)
+):
+    return project_member_crud.get_project_members(db, project_id)
+
+
+@router.delete("/{project_id}/members/{user_id}")
+def remove_project_member(
+    project_id: int,
+    user_id: int,
+    db: Session = Depends(get_db),
+    admin_user = Depends(require_admin)
+):
+    project_member_crud.remove_user_from_project(db, project_id, user_id)
+    return {"message": "User removed from project"}
 
 
 

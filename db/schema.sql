@@ -63,6 +63,23 @@ CREATE TABLE projects (
     is_deleted BOOLEAN DEFAULT FALSE
 );
 
+CREATE TABLE project_members (
+    project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_by INT REFERENCES users(id) ON DELETE SET NULL,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_by INT REFERENCES users(id) ON DELETE SET NULL,
+    
+    is_deleted BOOLEAN DEFAULT FALSE,
+
+    PRIMARY KEY (project_id, user_id)
+);
+
+
+
 create table tasks (
     id SERIAL PRIMARY KEY,
     title VARCHAR(100) NOT NULL UNIQUE,
