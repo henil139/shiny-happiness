@@ -60,6 +60,27 @@ def remove_user_from_project(
     project_id: int,
     user_id: int,
 ):
+    from app.models.task import Task
+    from app.models.enums import TaskStatus
+    
+    # Check if user has active (non-completed) tasks in this project
+    active_tasks = (
+        db.query(Task)
+        .filter(
+            Task.project_id == project_id,
+            Task.assigned_to == user_id,
+            Task.status != TaskStatus.completed,
+            Task.is_deleted == False,
+        )
+        .first()
+    )
+    
+    if active_tasks:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot remove user. They have active tasks assigned. Complete or reassign their tasks first.",
+        )
+    
     # Soft delete membership
     update_stmt = (
         update(project_members)

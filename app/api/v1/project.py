@@ -3,7 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.dependencies import require_admin
+from app.core.dependencies import require_admin, get_current_user
+from app.core.authorization import is_admin
 from app.schemas.project import CreateProject, ResponseProject, UpdateProject
 from app.crud import project as project_crud
 from app.schemas.project_member import ProjectMemberResponse, AddProjectMember
@@ -23,18 +24,33 @@ def create_project(data: CreateProject, db: Session = Depends(get_db), admin_use
 
 
 @router.get("/{project_id}",response_model=ResponseProject)
-def get_project(project_id: int, db: Session = Depends(get_db)):
-    try:
-        return project_crud.get_project(db, project_id)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+def get_project(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    project = project_crud.get_project(db, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Admins can see all projects, regular users only their own
+    if not is_admin(db, current_user.id):
+        if not project_crud.is_user_project_member(db, project_id, current_user.id):
+            raise HTTPException(status_code=403, detail="You are not a member of this project")
+    
+    return project
+
 
 @router.get("",response_model=list[ResponseProject])
-def get_projects(db: Session = Depends(get_db)):
-    try:
+def get_projects(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    # Admins see all projects, regular users only their own
+    if is_admin(db, current_user.id):
         return project_crud.get_projects(db)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    else:
+        return project_crud.get_projects_for_user(db, current_user.id)
 
 
 @router.put("/{project_id}",response_model=ResponseProject)

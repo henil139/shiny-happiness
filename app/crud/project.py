@@ -28,6 +28,39 @@ def get_projects(db: Session) -> list[type[Project]]:
     return db.query(Project).filter(Project.is_deleted == False).all()
 
 
+def get_projects_for_user(db: Session, user_id: int) -> list[type[Project]]:
+    """Get only projects where user is a member."""
+    from app.models.project_member import project_members
+    
+    return (
+        db.query(Project)
+        .join(
+            project_members,
+            project_members.c.project_id == Project.id
+        )
+        .filter(
+            project_members.c.user_id == user_id,
+            project_members.c.is_deleted == False,
+            Project.is_deleted == False,
+        )
+        .all()
+    )
+
+
+def is_user_project_member(db: Session, project_id: int, user_id: int) -> bool:
+    """Check if user is a member of the project."""
+    from app.models.project_member import project_members
+    
+    result = db.execute(
+        project_members.select().where(
+            project_members.c.project_id == project_id,
+            project_members.c.user_id == user_id,
+            project_members.c.is_deleted == False,
+        )
+    ).first()
+    return result is not None
+
+
 def update_project(db: Session, project: Project, data: UpdateProject) -> Project:
     update_data = data.model_dump(exclude_unset=True)
 
