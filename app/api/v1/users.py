@@ -59,6 +59,17 @@ def delete_user(user_id: int, db: Session = Depends(get_db), admin_user = Depend
     user_crud.delete_user(db, user)
     return {"message": "User deleted successfully"}
 
+
+@router.get("/me/tasks")
+def get_my_tasks(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """Get all tasks assigned to the current user."""
+    from app.crud import task as task_crud
+    return task_crud.get_user_tasks(db, current_user.id)
+
+
 @router.get("/protected/{id}")
 def get_me(current_user=Depends(get_current_user)):
     return {

@@ -42,7 +42,28 @@ def add_user_to_project(
             detail="User already added to project",
         )
 
-    # 4️⃣ Insert membership
+    # 4️⃣ Check if there's a soft-deleted membership to reactivate
+    deleted_exists_stmt = select(project_members).where(
+        project_members.c.project_id == project_id,
+        project_members.c.user_id == user_id,
+        project_members.c.is_deleted == True,
+    )
+    
+    if db.execute(deleted_exists_stmt).first():
+        # Reactivate the soft-deleted membership
+        reactivate_stmt = (
+            update(project_members)
+            .where(
+                project_members.c.project_id == project_id,
+                project_members.c.user_id == user_id,
+            )
+            .values(is_deleted=False, created_by=created_by)
+        )
+        db.execute(reactivate_stmt)
+        db.commit()
+        return {"message": "User added to project"}
+
+    # 5️⃣ Insert new membership
     db.execute(
         insert(project_members).values(
             project_id=project_id,

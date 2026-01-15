@@ -71,8 +71,20 @@ def get_tasks(db: Session, project_id: int) -> list[type[Task]]:
     )
 
 
-def update_task(db: Session, project_id: int, task_id: int, data: TaskUpdate,current_user) -> type[Task]:
+def get_user_tasks(db: Session, user_id: int) -> list[type[Task]]:
+    """Get all tasks assigned to a specific user."""
+    return (
+        db.query(Task)
+        .filter(
+            Task.assigned_to == user_id,
+            Task.is_deleted == False
+        )
+        .all()
+    )
 
+
+def update_task(db: Session, project_id: int, task_id: int, data: TaskUpdate,current_user) -> type[Task]:
+    from app.crud import audit_log as audit_log_crud
 
     _get_project_or_404(db, project_id)
     task = _get_task_or_404(db, project_id, task_id)
@@ -103,12 +115,50 @@ def update_task(db: Session, project_id: int, task_id: int, data: TaskUpdate,cur
                 detail="Task title already in use"
             )
 
+    # Track changes for audit log (status, assigned_to, due_date)
+    tracked_fields = ["status", "assigned_to", "due_date"]
+    old_values = {}
+    new_values = {}
+    
+    for field in tracked_fields:
+        if field in update_data:
+            old_val = getattr(task, field)
+            new_val = update_data[field]
+            
+            # Convert enums to strings for JSON storage
+            if hasattr(old_val, 'value'):
+                old_val = old_val.value
+            if hasattr(new_val, 'value'):
+                new_val = new_val.value
+            
+            # Convert datetime to string
+            if old_val and hasattr(old_val, 'isoformat'):
+                old_val = old_val.isoformat() if old_val else None
+            if new_val and hasattr(new_val, 'isoformat'):
+                new_val = new_val.isoformat() if new_val else None
+                
+            if old_val != new_val:
+                old_values[field] = old_val
+                new_values[field] = new_val
+
     for field, value in update_data.items():
         setattr(task, field, value)
 
     db.commit()
     db.refresh(task)
+    
+    # Log changes if any tracked field changed
+    if old_values:
+        audit_log_crud.log_task_change(
+            db=db,
+            task_id=task.id,
+            old_values=old_values,
+            new_values=new_values,
+            user_id=current_user.id
+        )
+    
     return task
+
 
 
 def delete_task(db: Session, project_id: int, task_id: int, current_user) -> None:
