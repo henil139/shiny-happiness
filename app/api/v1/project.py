@@ -1,19 +1,19 @@
+from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
-from app.core.dependencies import require_admin, get_current_user
 from app.core.authorization import is_admin
-from app.schemas.project import CreateProject, ResponseProject, UpdateProject
+from app.core.database import get_db
+from app.core.dependencies import get_current_user, require_admin
 from app.crud import project as project_crud
-from app.schemas.project_member import ProjectMemberResponse, AddProjectMember
 from app.crud import project_member as project_member_crud
+from app.schemas.project import CreateProject, ResponseProject, UpdateProject
+from app.schemas.project_member import AddProjectMember, ProjectMemberResponse
 from app.schemas.user import UserResponse
 
-router = APIRouter(
-    prefix="/projects", tags=["projects"]
-)
+
+router = APIRouter(prefix="/projects", tags=["projects"])
 
 @router.post("",response_model=ResponseProject)
 def create_project(data: CreateProject, db: Session = Depends(get_db), admin_user = Depends(require_admin)):

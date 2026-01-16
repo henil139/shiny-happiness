@@ -1,17 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from app.models.user import User
-from app.core.security import create_access_token, verify_password, verify_token, hash_password
 from app.core.database import get_db
-from app.crud.user import get_user_by_email
-from app.schemas.user import UserCreate
+from app.core.security import create_access_token, verify_password, verify_token
 from app.crud import user as user_crud
+from app.crud.user import get_user_by_email
+from app.models.user import User
+from app.schemas.user import UserCreate
+
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
-from fastapi.security import OAuth2PasswordRequestForm
 
 @router.post("/login")
 def login(
@@ -38,10 +40,6 @@ def login(
             "roles": [role.name for role in user.roles]
         },
     }
-
-from fastapi.security import OAuth2PasswordBearer
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 @router.get("/me")
 def me(

@@ -1,22 +1,25 @@
+from typing import List
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.crud import audit_log as audit_log_crud
+from app.models.user import User
+from app.schemas.audit_log import AuditLogResponse, UserBrief
 
 
 router = APIRouter(prefix="/audit-logs", tags=["Audit Logs"])
 
 
-@router.get("")
+@router.get("", response_model=List[AuditLogResponse])
 def get_audit_logs(
     task_id: int = Query(None, description="Filter by task ID"),
     limit: int = Query(100, description="Limit results"),
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    from app.models.user import User
     
     if task_id:
         logs = audit_log_crud.get_task_audit_logs(db, task_id)
@@ -34,27 +37,23 @@ def get_audit_logs(
         if "assigned_to" in old_values and old_values["assigned_to"]:
             user = db.query(User).filter(User.id == old_values["assigned_to"]).first()
             if user:
-                old_assignee = {"id": user.id, "username": user.username, "email": user.email}
+                old_assignee = UserBrief.model_validate(user)
         if "assigned_to" in new_values and new_values["assigned_to"]:
             user = db.query(User).filter(User.id == new_values["assigned_to"]).first()
             if user:
-                new_assignee = {"id": user.id, "username": user.username, "email": user.email}
+                new_assignee = UserBrief.model_validate(user)
         
-        result.append({
-            "id": log.id,
-            "table_name": log.table_name,
-            "record_id": log.record_id,
-            "operation": log.operation.value,
-            "old_values": old_values,
-            "new_values": new_values,
-            "old_assignee": old_assignee,
-            "new_assignee": new_assignee,
-            "created_at": log.changed_at.isoformat() if log.changed_at else None,
-            "user": {
-                "id": log.user.id,
-                "username": log.user.username,
-                "email": log.user.email
-            } if log.user else None
-        })
+        result.append(AuditLogResponse(
+            id=log.id,
+            table_name=log.table_name,
+            record_id=log.record_id,
+            operation=log.operation,
+            old_values=old_values,
+            new_values=new_values,
+            old_assignee=old_assignee,
+            new_assignee=new_assignee,
+            created_at=log.changed_at,
+            user=UserBrief.model_validate(log.user) if log.user else None
+        ))
     
     return result

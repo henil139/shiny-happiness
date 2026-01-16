@@ -2,10 +2,11 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_admin
-from app.schemas.role import RoleCreate, RoleUpdate, RoleResponse
 from app.crud import role as role_crud
+from app.schemas.role import RoleCreate, RoleResponse, RoleUpdate
 
 router = APIRouter(prefix="/roles", tags=["Roles"])
 
